@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { StatusBar, Text, View } from "react-native";
 
 import type { ServerCredentials } from "./src/api/auth";
 import { clearCredentials, loadCredentials } from "./src/storage/credentials";
@@ -41,19 +41,25 @@ export default function App() {
     }
   }
 
+  let content;
   if (loading) {
-    return (
+    content = (
       <View style={{ flex: 1, justifyContent: "center", padding: 20 }}>
         <Text>Loading saved server...</Text>
       </View>
     );
-  }
-
-  if (!credentials) {
-    return <ConnectScreen onConnected={setCredentials} />;
+  } else if (!credentials) {
+    content = <ConnectScreen onConnected={setCredentials} />;
+  } else {
+    content = (
+      <LibraryTestScreen credentials={credentials} onChangeServer={changeServer} />
+    );
   }
 
   return (
-    <LibraryTestScreen credentials={credentials} onChangeServer={changeServer} />
+    <View style={{ flex: 1, backgroundColor: "#ffffff" }}>
+      <StatusBar barStyle="dark-content" />
+      {content}
+    </View>
   );
 }

@@ -18,6 +18,14 @@ type Props = {
   onConnected: (credentials: ServerCredentials) => void;
 };
 
+const inputStyle = {
+  backgroundColor: "#ffffff",
+  borderColor: "#888888",
+  borderWidth: 1,
+  color: "#111111",
+  padding: 12,
+};
+
 export function ConnectScreen({ onConnected }: Props) {
   const [serverUrl, setServerUrl] = useState("");
   const [username, setUsername] = useState("");
@@ -66,9 +74,11 @@ export function ConnectScreen({ onConnected }: Props) {
         contentContainerStyle={{ flexGrow: 1, gap: 12, padding: 20, paddingTop: 64 }}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={{ fontSize: 24, fontWeight: "600" }}>Connect to Navidrome</Text>
+        <Text style={{ color: "#111111", fontSize: 24, fontWeight: "600" }}>
+          Connect to Navidrome
+        </Text>
 
-        <Text>Server URL</Text>
+        <Text style={{ color: "#111111" }}>Server URL</Text>
         <TextInput
           value={serverUrl}
           onChangeText={setServerUrl}
@@ -77,20 +87,20 @@ export function ConnectScreen({ onConnected }: Props) {
           autoCorrect={false}
           keyboardType="url"
           editable={!connecting}
-          style={{ borderWidth: 1, padding: 12 }}
+          style={inputStyle}
         />
 
-        <Text>Username</Text>
+        <Text style={{ color: "#111111" }}>Username</Text>
         <TextInput
           value={username}
           onChangeText={setUsername}
           autoCapitalize="none"
           autoCorrect={false}
           editable={!connecting}
-          style={{ borderWidth: 1, padding: 12 }}
+          style={inputStyle}
         />
 
-        <Text>Password</Text>
+        <Text style={{ color: "#111111" }}>Password</Text>
         <TextInput
           value={password}
           onChangeText={setPassword}
@@ -98,7 +108,7 @@ export function ConnectScreen({ onConnected }: Props) {
           autoCapitalize="none"
           autoCorrect={false}
           editable={!connecting}
-          style={{ borderWidth: 1, padding: 12 }}
+          style={inputStyle}
         />
 
         {error ? <Text style={{ color: "#b00020" }}>{error}</Text> : null}
