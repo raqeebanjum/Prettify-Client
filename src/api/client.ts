@@ -26,6 +26,7 @@ export type Track = {
   id: string;
   title: string;
   artist?: string;
+  contentType?: string;
   duration?: number;
   track?: number;
 };
@@ -62,13 +63,9 @@ type AlbumBody = {
   };
 };
 
-async function request<T>(
-  credentials: ServerCredentials,
-  endpoint: string,
-  params: Record<string, string | number | undefined> = {},
-): Promise<SubsonicBody<T>> {
+async function authParams(credentials: ServerCredentials) {
   const salt = Crypto.randomUUID();
-  const auth = await createAuthParams(
+  return createAuthParams(
     credentials.username,
     credentials.password,
     salt,
@@ -77,7 +74,14 @@ async function request<T>(
         encoding: Crypto.CryptoEncoding.HEX,
       }),
   );
+}
 
+async function request<T>(
+  credentials: ServerCredentials,
+  endpoint: string,
+  params: Record<string, string | number | undefined> = {},
+): Promise<SubsonicBody<T>> {
+  const auth = await authParams(credentials);
   const url = buildUrl(credentials.serverUrl, endpoint, {
     ...auth,
     v: API_VERSION,
@@ -138,4 +142,18 @@ export async function getAlbum(
 ): Promise<Track[]> {
   const body = await request<AlbumBody>(credentials, "getAlbum", { id: albumId });
   return body.album?.song ?? [];
+}
+
+export async function getStreamUrl(
+  credentials: ServerCredentials,
+  trackId: string,
+): Promise<string> {
+  const auth = await authParams(credentials);
+  return buildUrl(credentials.serverUrl, "stream", {
+    ...auth,
+    v: API_VERSION,
+    c: CLIENT_NAME,
+    f: "json",
+    id: trackId,
+  });
 }
