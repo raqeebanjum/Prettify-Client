@@ -1,3 +1,8 @@
+import {
+  setAudioModeAsync,
+  useAudioPlaylist,
+  useAudioPlaylistStatus,
+} from "expo-audio";
 import { useEffect, useState } from "react";
 import { Button, FlatList, Pressable, Text, View } from "react-native";
 
@@ -5,13 +10,12 @@ import {
   getAlbum,
   getArtist,
   getArtists,
+  getStreamUrl,
   type Album,
   type Artist,
   type ServerCredentials,
   type Track,
 } from "../api/client";
-import { PlaybackBar } from "../playback/PlaybackBar";
-import { playAlbum } from "../playback/player";
 
 type Props = {
   credentials: ServerCredentials;
@@ -42,6 +46,12 @@ export function LibraryTestScreen({ credentials, onChangeServer }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [startingTrackId, setStartingTrackId] = useState<string | null>(null);
   const [playerError, setPlayerError] = useState<string | null>(null);
+  const [queue, setQueue] = useState<Track[]>([]);
+  const [queueAlbum, setQueueAlbum] = useState<Album | null>(null);
+
+  const playlist = useAudioPlaylist();
+  const playback = useAudioPlaylistStatus(playlist);
+  const currentTrack = queue[playback.currentIndex];
 
   async function loadArtists() {
     setLoading(true);
@@ -58,6 +68,18 @@ export function LibraryTestScreen({ credentials, onChangeServer }: Props) {
   useEffect(() => {
     void loadArtists();
   }, []);
+
+  useEffect(() => {
+    if (!currentTrack) {
+      return;
+    }
+
+    playlist.updateLockScreenMetadata({
+      title: currentTrack.title,
+      artist: currentTrack.artist ?? queueAlbum?.artist,
+      albumTitle: queueAlbum?.name,
+    });
+  }, [currentTrack, playlist, queueAlbum]);
 
   async function openArtist(artist: Artist) {
     setSelectedArtist(artist);
@@ -92,14 +114,47 @@ export function LibraryTestScreen({ credentials, onChangeServer }: Props) {
   }
 
   async function startTrack(trackIndex: number) {
-    if (!selectedAlbum) {
+    const track = tracks[trackIndex];
+    if (!selectedAlbum || !track) {
       return;
     }
 
-    setStartingTrackId(tracks[trackIndex]?.id ?? null);
+    setStartingTrackId(track.id);
     setPlayerError(null);
     try {
-      await playAlbum(credentials, selectedAlbum, tracks, trackIndex);
+      await setAudioModeAsync({
+        playsInSilentMode: true,
+        shouldPlayInBackground: true,
+        interruptionMode: "doNotMix",
+      });
+
+      const sources = await Promise.all(
+        tracks.map(async (item) => ({
+          uri: await getStreamUrl(credentials, item.id),
+          name: item.title,
+        })),
+      );
+
+      playlist.pause();
+      playlist.clear();
+      sources.forEach((source) => playlist.add(source));
+      setQueue(tracks);
+      setQueueAlbum(selectedAlbum);
+
+      playlist.skipTo(trackIndex);
+      playlist.setActiveForLockScreen(
+        true,
+        {
+          title: track.title,
+          artist: track.artist ?? selectedAlbum.artist,
+          albumTitle: selectedAlbum.name,
+        },
+        {
+          showNextTrack: tracks.length > 1,
+          showPreviousTrack: tracks.length > 1,
+        },
+      );
+      playlist.play();
     } catch (caught) {
       setPlayerError(errorMessage(caught));
     } finally {
@@ -204,7 +259,43 @@ export function LibraryTestScreen({ credentials, onChangeServer }: Props) {
         <Text style={{ color: "#b00020", paddingVertical: 8 }}>{playerError}</Text>
       ) : null}
 
-      <PlaybackBar />
+      {currentTrack ? (
+        <View
+          style={{
+            borderTopColor: "#dddddd",
+            borderTopWidth: 1,
+            gap: 4,
+            paddingTop: 12,
+          }}
+        >
+          <Text style={{ color: "#111111", fontWeight: "600" }} numberOfLines={1}>
+            {currentTrack.title}
+          </Text>
+          <Text style={{ color: "#555555" }} numberOfLines={1}>
+            {currentTrack.artist ?? queueAlbum?.artist ?? "Unknown artist"}
+          </Text>
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              paddingVertical: 4,
+            }}
+          >
+            <Button title="Previous" onPress={() => playlist.previous()} />
+            <Button
+              title={playback.playing ? "Pause" : "Play"}
+              onPress={() => {
+                if (playback.playing) {
+                  playlist.pause();
+                } else {
+                  playlist.play();
+                }
+              }}
+            />
+            <Button title="Next" onPress={() => playlist.next()} />
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }

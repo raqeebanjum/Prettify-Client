@@ -153,7 +153,6 @@ export async function getStreamUrl(
     ...auth,
     v: API_VERSION,
     c: CLIENT_NAME,
-    f: "json",
     id: trackId,
   });
 }
