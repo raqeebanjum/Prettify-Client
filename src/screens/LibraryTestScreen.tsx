@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, FlatList, Text, View } from "react-native";
+import { Button, FlatList, Pressable, Text, View } from "react-native";
 
 import {
   getAlbum,
@@ -10,6 +10,8 @@ import {
   type ServerCredentials,
   type Track,
 } from "../api/client";
+import { PlaybackBar } from "../playback/PlaybackBar";
+import { playAlbum } from "../playback/player";
 
 type Props = {
   credentials: ServerCredentials;
@@ -38,6 +40,8 @@ export function LibraryTestScreen({ credentials, onChangeServer }: Props) {
   const [selectedAlbum, setSelectedAlbum] = useState<Album | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [startingTrackId, setStartingTrackId] = useState<string | null>(null);
+  const [playerError, setPlayerError] = useState<string | null>(null);
 
   async function loadArtists() {
     setLoading(true);
@@ -84,6 +88,22 @@ export function LibraryTestScreen({ credentials, onChangeServer }: Props) {
       setError(errorMessage(caught));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function startTrack(trackIndex: number) {
+    if (!selectedAlbum) {
+      return;
+    }
+
+    setStartingTrackId(tracks[trackIndex]?.id ?? null);
+    setPlayerError(null);
+    try {
+      await playAlbum(credentials, selectedAlbum, tracks, trackIndex);
+    } catch (caught) {
+      setPlayerError(errorMessage(caught));
+    } finally {
+      setStartingTrackId(null);
     }
   }
 
@@ -139,10 +159,19 @@ export function LibraryTestScreen({ credentials, onChangeServer }: Props) {
           keyExtractor={(track) => track.id}
           ListEmptyComponent={<Text>No tracks found.</Text>}
           renderItem={({ item, index }) => (
-            <Text style={{ paddingVertical: 8 }}>
-              {item.track ?? index + 1}. {item.title}
-              {formatDuration(item.duration)}
-            </Text>
+            <Pressable
+              disabled={startingTrackId !== null}
+              onPress={() => void startTrack(index)}
+              style={{ paddingVertical: 8 }}
+            >
+              <Text style={{ color: "#111111" }}>
+                {item.track ?? index + 1}. {item.title}
+                {formatDuration(item.duration)}
+              </Text>
+              {startingTrackId === item.id ? (
+                <Text style={{ color: "#555555" }}>Starting...</Text>
+              ) : null}
+            </Pressable>
           )}
         />
       ) : null}
@@ -170,6 +199,12 @@ export function LibraryTestScreen({ credentials, onChangeServer }: Props) {
           )}
         />
       ) : null}
+
+      {playerError ? (
+        <Text style={{ color: "#b00020", paddingVertical: 8 }}>{playerError}</Text>
+      ) : null}
+
+      <PlaybackBar />
     </View>
   );
 }
