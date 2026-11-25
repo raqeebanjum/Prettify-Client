@@ -1,29 +1,36 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
 import {
-  Button,
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ping } from "../api/client";
-import { normalizeServerUrl } from "../api/url";
 import type { ServerCredentials } from "../api/auth";
+import { normalizeServerUrl } from "../api/url";
 import { saveCredentials } from "../storage/credentials";
+import { colors } from "../theme";
 
 type Props = {
   onConnected: (credentials: ServerCredentials) => void;
 };
 
 const inputStyle = {
-  backgroundColor: "#ffffff",
-  borderColor: "#888888",
+  backgroundColor: colors.surface,
+  borderColor: colors.border,
+  borderRadius: 8,
   borderWidth: 1,
-  color: "#111111",
-  padding: 12,
+  color: colors.text,
+  fontSize: 16,
+  paddingHorizontal: 14,
+  paddingVertical: 13,
 };
 
 export function ConnectScreen({ onConnected }: Props) {
@@ -66,59 +73,155 @@ export function ConnectScreen({ onConnected }: Props) {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <ScrollView
-        contentContainerStyle={{ flexGrow: 1, gap: 12, padding: 20, paddingTop: 64 }}
-        keyboardShouldPersistTaps="handled"
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
       >
-        <Text style={{ color: "#111111", fontSize: 24, fontWeight: "600" }}>
-          Connect to Navidrome
-        </Text>
+        <ScrollView
+          contentContainerStyle={{
+            flexGrow: 1,
+            justifyContent: "center",
+            padding: 24,
+          }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={{ alignSelf: "center", maxWidth: 420, width: "100%" }}>
+            <View
+              style={{
+                alignItems: "center",
+                alignSelf: "flex-start",
+                backgroundColor: colors.accent,
+                borderRadius: 16,
+                height: 64,
+                justifyContent: "center",
+                marginBottom: 24,
+                width: 64,
+              }}
+            >
+              <Ionicons color={colors.background} name="musical-notes" size={30} />
+            </View>
 
-        <Text style={{ color: "#111111" }}>Server URL</Text>
-        <TextInput
-          value={serverUrl}
-          onChangeText={setServerUrl}
-          placeholder="http://192.168.1.10:4533"
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          editable={!connecting}
-          style={inputStyle}
-        />
+            <Text style={{ color: colors.text, fontSize: 38, fontWeight: "700" }}>
+              Prettify
+            </Text>
+            <Text
+              style={{
+                color: colors.muted,
+                fontSize: 16,
+                lineHeight: 23,
+                marginBottom: 36,
+                marginTop: 8,
+              }}
+            >
+              Connect to your Navidrome server and bring your library with you.
+            </Text>
 
-        <Text style={{ color: "#111111" }}>Username</Text>
-        <TextInput
-          value={username}
-          onChangeText={setUsername}
-          autoCapitalize="none"
-          autoCorrect={false}
-          editable={!connecting}
-          style={inputStyle}
-        />
+            <Text style={{ color: colors.text, fontSize: 13, marginBottom: 7 }}>
+              Server URL
+            </Text>
+            <TextInput
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!connecting}
+              keyboardType="url"
+              onChangeText={setServerUrl}
+              placeholder="http://192.168.1.10:4533"
+              placeholderTextColor={colors.muted}
+              style={inputStyle}
+              textContentType="URL"
+              value={serverUrl}
+            />
 
-        <Text style={{ color: "#111111" }}>Password</Text>
-        <TextInput
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoCapitalize="none"
-          autoCorrect={false}
-          editable={!connecting}
-          style={inputStyle}
-        />
+            <Text
+              style={{
+                color: colors.text,
+                fontSize: 13,
+                marginBottom: 7,
+                marginTop: 18,
+              }}
+            >
+              Username
+            </Text>
+            <TextInput
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!connecting}
+              onChangeText={setUsername}
+              placeholderTextColor={colors.muted}
+              style={inputStyle}
+              textContentType="username"
+              value={username}
+            />
 
-        {error ? <Text style={{ color: "#b00020" }}>{error}</Text> : null}
+            <Text
+              style={{
+                color: colors.text,
+                fontSize: 13,
+                marginBottom: 7,
+                marginTop: 18,
+              }}
+            >
+              Password
+            </Text>
+            <TextInput
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!connecting}
+              onChangeText={setPassword}
+              placeholderTextColor={colors.muted}
+              secureTextEntry
+              style={inputStyle}
+              textContentType="password"
+              value={password}
+            />
 
-        <Button
-          title={connecting ? "Connecting..." : "Connect"}
-          onPress={handleConnect}
-          disabled={connecting}
-        />
-      </ScrollView>
-    </KeyboardAvoidingView>
+            {error ? (
+              <Text
+                style={{
+                  color: colors.danger,
+                  fontSize: 13,
+                  lineHeight: 18,
+                  marginTop: 16,
+                }}
+              >
+                {error}
+              </Text>
+            ) : null}
+
+            <Pressable
+              accessibilityRole="button"
+              disabled={connecting}
+              onPress={() => {
+                void handleConnect();
+              }}
+              style={({ pressed }) => ({
+                alignItems: "center",
+                backgroundColor: colors.accent,
+                borderRadius: 999,
+                height: 52,
+                justifyContent: "center",
+                marginTop: 28,
+                opacity: connecting ? 0.6 : pressed ? 0.8 : 1,
+              })}
+            >
+              {connecting ? (
+                <ActivityIndicator color={colors.background} />
+              ) : (
+                <Text
+                  style={{
+                    color: colors.background,
+                    fontSize: 16,
+                    fontWeight: "700",
+                  }}
+                >
+                  Connect
+                </Text>
+              )}
+            </Pressable>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

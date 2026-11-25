@@ -1,0 +1,187 @@
+import {
+  setAudioModeAsync,
+  useAudioPlaylist,
+  useAudioPlaylistStatus,
+} from "expo-audio";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { Alert } from "react-native";
+
+import {
+  getCoverArtUrls,
+  getStreamUrls,
+  type ServerCredentials,
+  type Track,
+} from "../api/client";
+
+type PlaybackContextValue = {
+  contextName: string;
+  currentArtworkUrl?: string;
+  currentTrack: Track | null;
+  duration: number;
+  isLoading: boolean;
+  isPlaying: boolean;
+  playTracks: (
+    tracks: Track[],
+    startIndex: number,
+    contextName: string,
+  ) => Promise<void>;
+  next: () => void;
+  previous: () => void;
+  position: number;
+  seekTo: (seconds: number) => void;
+  togglePlayPause: () => void;
+};
+
+const PlaybackContext = createContext<PlaybackContextValue | null>(null);
+
+type Props = {
+  children: ReactNode;
+  credentials: ServerCredentials;
+};
+
+export function PlaybackProvider({ children, credentials }: Props) {
+  const playlist = useAudioPlaylist();
+  const playback = useAudioPlaylistStatus(playlist);
+  const [queue, setQueue] = useState<Track[]>([]);
+  const [coverUrls, setCoverUrls] = useState<Record<string, string>>({});
+  const [contextName, setContextName] = useState("All Tracks");
+  const [isLoading, setIsLoading] = useState(false);
+  const playRequest = useRef(0);
+
+  const currentTrack = queue[playback.currentIndex] ?? null;
+  const currentArtworkUrl = currentTrack?.coverArt
+    ? coverUrls[currentTrack.coverArt]
+    : undefined;
+
+  useEffect(() => {
+    if (!currentTrack) {
+      return;
+    }
+
+    playlist.updateLockScreenMetadata({
+      title: currentTrack.title,
+      artist: currentTrack.artist,
+      albumTitle: currentTrack.album,
+      artworkUrl: currentArtworkUrl,
+    });
+  }, [currentArtworkUrl, currentTrack, playlist]);
+
+  async function playTracks(
+    tracks: Track[],
+    startIndex: number,
+    nextContextName: string,
+  ) {
+    if (tracks.length === 0 || !tracks[startIndex]) {
+      return;
+    }
+
+    const request = ++playRequest.current;
+    setIsLoading(true);
+    try {
+      await setAudioModeAsync({
+        playsInSilentMode: true,
+        shouldPlayInBackground: true,
+        interruptionMode: "doNotMix",
+      });
+
+      const [streamUrls, covers] = await Promise.all([
+        getStreamUrls(
+          credentials,
+          tracks.map((track) => track.id),
+        ),
+        getCoverArtUrls(
+          credentials,
+          tracks.flatMap((track) => (track.coverArt ? [track.coverArt] : [])),
+          600,
+        ),
+      ]);
+
+      if (request !== playRequest.current) {
+        return;
+      }
+
+      playlist.pause();
+      playlist.clear();
+      tracks.forEach((track) => {
+        playlist.add({ uri: streamUrls[track.id], name: track.title });
+      });
+
+      const track = tracks[startIndex];
+      setQueue(tracks);
+      setCoverUrls(covers);
+      setContextName(nextContextName);
+      playlist.skipTo(startIndex);
+      playlist.setActiveForLockScreen(
+        true,
+        {
+          title: track.title,
+          artist: track.artist,
+          albumTitle: track.album,
+          artworkUrl: track.coverArt ? covers[track.coverArt] : undefined,
+        },
+        {
+          showNextTrack: tracks.length > 1,
+          showPreviousTrack: tracks.length > 1,
+        },
+      );
+      playlist.play();
+    } catch (caught) {
+      if (request === playRequest.current) {
+        Alert.alert(
+          "Playback failed",
+          caught instanceof Error ? caught.message : "Could not start playback.",
+        );
+      }
+    } finally {
+      if (request === playRequest.current) {
+        setIsLoading(false);
+      }
+    }
+  }
+
+  function togglePlayPause() {
+    if (playback.playing) {
+      playlist.pause();
+    } else {
+      playlist.play();
+    }
+  }
+
+  return (
+    <PlaybackContext.Provider
+      value={{
+        contextName,
+        currentArtworkUrl,
+        currentTrack,
+        duration: playback.duration,
+        isLoading,
+        isPlaying: playback.playing,
+        playTracks,
+        next: () => playlist.next(),
+        previous: () => playlist.previous(),
+        position: playback.currentTime,
+        seekTo: (seconds) => {
+          void playlist.seekTo(seconds);
+        },
+        togglePlayPause,
+      }}
+    >
+      {children}
+    </PlaybackContext.Provider>
+  );
+}
+
+export function usePlayback(): PlaybackContextValue {
+  const playback = useContext(PlaybackContext);
+  if (!playback) {
+    throw new Error("usePlayback must be used inside PlaybackProvider");
+  }
+  return playback;
+}

@@ -1,0 +1,137 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import {
+  BottomTabBar,
+  createBottomTabNavigator,
+  type BottomTabBarProps,
+} from "@react-navigation/bottom-tabs";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { View } from "react-native";
+
+import type { ServerCredentials } from "../api/client";
+import { MiniPlayer } from "../components/MiniPlayer";
+import type {
+  LibraryStackParamList,
+  MainTabParamList,
+  RootStackParamList,
+} from "./types";
+import { AllTracksScreen } from "../screens/AllTracksScreen";
+import { LibraryScreen } from "../screens/LibraryScreen";
+import { PlayerScreen } from "../screens/PlayerScreen";
+import { SearchScreen } from "../screens/SearchScreen";
+import { colors } from "../theme";
+
+const RootStack = createNativeStackNavigator<RootStackParamList>();
+const Tab = createBottomTabNavigator<MainTabParamList>();
+const LibraryStack = createNativeStackNavigator<LibraryStackParamList>();
+
+type Props = {
+  credentials: ServerCredentials;
+  onChangeServer: () => Promise<void>;
+};
+
+function AppTabBar(props: BottomTabBarProps) {
+  return (
+    <View style={{ backgroundColor: colors.background }}>
+      <MiniPlayer
+        onOpen={() => {
+          props.navigation.getParent()?.navigate("Player");
+        }}
+      />
+      <BottomTabBar {...props} />
+    </View>
+  );
+}
+
+function MainTabs({ credentials, onChangeServer }: Props) {
+  return (
+    <Tab.Navigator
+      initialRouteName="Library"
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: colors.background },
+        tabBarActiveTintColor: colors.text,
+        tabBarHideOnKeyboard: true,
+        tabBarInactiveTintColor: colors.muted,
+        tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
+        tabBarStyle: {
+          backgroundColor: colors.background,
+          borderTopWidth: 0,
+          elevation: 0,
+        },
+      }}
+      tabBar={(props) => <AppTabBar {...props} />}
+    >
+      <Tab.Screen
+        name="Library"
+        options={{
+          tabBarIcon: ({ color, focused, size }) => (
+            <Ionicons
+              color={color}
+              name={focused ? "library" : "library-outline"}
+              size={size}
+            />
+          ),
+        }}
+      >
+        {() => (
+          <LibraryStack.Navigator
+            screenOptions={{
+              contentStyle: { backgroundColor: colors.background },
+              headerShown: false,
+            }}
+          >
+            <LibraryStack.Screen name="LibraryHome">
+              {() => <LibraryScreen onChangeServer={onChangeServer} />}
+            </LibraryStack.Screen>
+            <LibraryStack.Screen name="AllTracks">
+              {() => <AllTracksScreen credentials={credentials} />}
+            </LibraryStack.Screen>
+          </LibraryStack.Navigator>
+        )}
+      </Tab.Screen>
+
+      <Tab.Screen
+        name="Search"
+        options={{
+          tabBarIcon: ({ color, focused, size }) => (
+            <Ionicons
+              color={color}
+              name={focused ? "search" : "search-outline"}
+              size={size}
+            />
+          ),
+        }}
+      >
+        {() => <SearchScreen credentials={credentials} />}
+      </Tab.Screen>
+    </Tab.Navigator>
+  );
+}
+
+export function AppNavigator({ credentials, onChangeServer }: Props) {
+  return (
+    <RootStack.Navigator
+      screenOptions={{
+        contentStyle: { backgroundColor: colors.background },
+        headerShown: false,
+      }}
+    >
+      <RootStack.Screen name="Main">
+        {() => (
+          <MainTabs
+            credentials={credentials}
+            onChangeServer={onChangeServer}
+          />
+        )}
+      </RootStack.Screen>
+      <RootStack.Screen
+        component={PlayerScreen}
+        name="Player"
+        options={{
+          animation: "slide_from_bottom",
+          presentation: "fullScreenModal",
+        }}
+      />
+    </RootStack.Navigator>
+  );
+}

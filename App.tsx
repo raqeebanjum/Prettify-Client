@@ -1,10 +1,27 @@
+import { DarkTheme, NavigationContainer } from "@react-navigation/native";
 import { useEffect, useState } from "react";
 import { StatusBar, Text, View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import type { ServerCredentials } from "./src/api/auth";
-import { clearCredentials, loadCredentials } from "./src/storage/credentials";
+import { AppNavigator } from "./src/navigation/AppNavigator";
+import { PlaybackProvider } from "./src/playback/PlaybackProvider";
 import { ConnectScreen } from "./src/screens/ConnectScreen";
-import { LibraryTestScreen } from "./src/screens/LibraryTestScreen";
+import { clearCredentials, loadCredentials } from "./src/storage/credentials";
+import { colors } from "./src/theme";
+
+const navigationTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    primary: colors.accent,
+    background: colors.background,
+    card: colors.background,
+    text: colors.text,
+    border: colors.border,
+    notification: colors.accent,
+  },
+};
 
 export default function App() {
   const [credentials, setCredentials] = useState<ServerCredentials | null>(null);
@@ -41,25 +58,32 @@ export default function App() {
     }
   }
 
-  let content;
-  if (loading) {
-    content = (
-      <View style={{ flex: 1, justifyContent: "center", padding: 20 }}>
-        <Text>Loading saved server...</Text>
-      </View>
-    );
-  } else if (!credentials) {
-    content = <ConnectScreen onConnected={setCredentials} />;
-  } else {
-    content = (
-      <LibraryTestScreen credentials={credentials} onChangeServer={changeServer} />
-    );
-  }
-
   return (
-    <View style={{ flex: 1, backgroundColor: "#ffffff" }}>
-      <StatusBar barStyle="dark-content" />
-      {content}
-    </View>
+    <SafeAreaProvider>
+      <StatusBar barStyle="light-content" />
+      {loading ? (
+        <View
+          style={{
+            alignItems: "center",
+            backgroundColor: colors.background,
+            flex: 1,
+            justifyContent: "center",
+          }}
+        >
+          <Text style={{ color: colors.muted }}>Loading saved server...</Text>
+        </View>
+      ) : credentials ? (
+        <PlaybackProvider credentials={credentials}>
+          <NavigationContainer theme={navigationTheme}>
+            <AppNavigator
+              credentials={credentials}
+              onChangeServer={changeServer}
+            />
+          </NavigationContainer>
+        </PlaybackProvider>
+      ) : (
+        <ConnectScreen onConnected={setCredentials} />
+      )}
+    </SafeAreaProvider>
   );
 }
