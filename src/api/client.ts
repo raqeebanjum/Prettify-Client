@@ -35,7 +35,21 @@ type SearchBody = {
   };
 };
 
-const TRACK_PAGE_SIZE = 500;
+async function searchSongs(
+  credentials: ServerCredentials,
+  query: string,
+  songOffset: number,
+  songCount: number,
+): Promise<Track[]> {
+  const body = await request<SearchBody>(credentials, "search3", {
+    query,
+    songCount,
+    songOffset,
+    artistCount: 0,
+    albumCount: 0,
+  });
+  return body.searchResult3?.song ?? [];
+}
 
 async function authParams(credentials: ServerCredentials) {
   const salt = Crypto.randomUUID();
@@ -141,28 +155,12 @@ export async function getCoverArtUrls(
   );
 }
 
-export async function getAllTracks(
+export async function getTracksPage(
   credentials: ServerCredentials,
+  offset: number,
+  limit: number,
 ): Promise<Track[]> {
-  const tracks: Track[] = [];
-  let offset = 0;
-
-  while (true) {
-    const body = await request<SearchBody>(credentials, "search3", {
-      query: "",
-      songCount: TRACK_PAGE_SIZE,
-      songOffset: offset,
-      artistCount: 0,
-      albumCount: 0,
-    });
-    const page = body.searchResult3?.song ?? [];
-    tracks.push(...page);
-
-    if (page.length < TRACK_PAGE_SIZE) {
-      return tracks;
-    }
-    offset += page.length;
-  }
+  return searchSongs(credentials, "", offset, limit);
 }
 
 export async function searchTracks(
@@ -170,15 +168,5 @@ export async function searchTracks(
   query: string,
 ): Promise<Track[]> {
   const term = query.trim();
-  if (!term) {
-    return [];
-  }
-
-  const body = await request<SearchBody>(credentials, "search3", {
-    query: term,
-    songCount: 100,
-    artistCount: 0,
-    albumCount: 0,
-  });
-  return body.searchResult3?.song ?? [];
+  return term ? searchSongs(credentials, term, 0, 100) : [];
 }

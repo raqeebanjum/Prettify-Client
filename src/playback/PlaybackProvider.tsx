@@ -91,14 +91,22 @@ export function PlaybackProvider({ children, credentials }: Props) {
         interruptionMode: "doNotMix",
       });
 
+      // Large libraries freeze the player if every stream URL is queued at once.
+      const windowStart = Math.max(
+        0,
+        Math.min(startIndex - 20, tracks.length - 100),
+      );
+      const queue = tracks.slice(windowStart, windowStart + 100);
+      const queueIndex = startIndex - windowStart;
+
       const [streamUrls, covers] = await Promise.all([
         getStreamUrls(
           credentials,
-          tracks.map((track) => track.id),
+          queue.map((track) => track.id),
         ),
         getCoverArtUrls(
           credentials,
-          tracks.flatMap((track) => (track.coverArt ? [track.coverArt] : [])),
+          queue.flatMap((track) => (track.coverArt ? [track.coverArt] : [])),
           600,
         ),
       ]);
@@ -109,15 +117,15 @@ export function PlaybackProvider({ children, credentials }: Props) {
 
       playlist.pause();
       playlist.clear();
-      tracks.forEach((track) => {
+      queue.forEach((track) => {
         playlist.add({ uri: streamUrls[track.id], name: track.title });
       });
 
-      const track = tracks[startIndex];
-      setQueue(tracks);
+      const track = queue[queueIndex];
+      setQueue(queue);
       setCoverUrls(covers);
       setContextName(nextContextName);
-      playlist.skipTo(startIndex);
+      playlist.skipTo(queueIndex);
       playlist.setActiveForLockScreen(
         true,
         {
@@ -127,8 +135,8 @@ export function PlaybackProvider({ children, credentials }: Props) {
           artworkUrl: track.coverArt ? covers[track.coverArt] : undefined,
         },
         {
-          showNextTrack: tracks.length > 1,
-          showPreviousTrack: tracks.length > 1,
+          showNextTrack: queue.length > 1,
+          showPreviousTrack: queue.length > 1,
         },
       );
       playlist.play();
