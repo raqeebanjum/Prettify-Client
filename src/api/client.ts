@@ -8,27 +8,13 @@ const API_VERSION = "1.16.1";
 
 export type { ServerCredentials };
 
-export type Artist = {
-  id: string;
-  name: string;
-  albumCount?: number;
-};
-
-export type Album = {
-  id: string;
-  name: string;
-  artist?: string;
-  year?: number;
-  songCount?: number;
-};
-
 export type Track = {
   id: string;
   title: string;
+  album?: string;
   artist?: string;
-  contentType?: string;
+  coverArt?: string;
   duration?: number;
-  track?: number;
 };
 
 type SubsonicBody<T> = T & {
@@ -43,25 +29,13 @@ type SubsonicEnvelope<T> = {
   "subsonic-response"?: SubsonicBody<T>;
 };
 
-type ArtistsBody = {
-  artists?: {
-    index?: Array<{
-      artist?: Artist[];
-    }>;
-  };
-};
-
-type ArtistBody = {
-  artist?: {
-    album?: Album[];
-  };
-};
-
-type AlbumBody = {
-  album?: {
+type SearchBody = {
+  searchResult3?: {
     song?: Track[];
   };
 };
+
+const TRACK_PAGE_SIZE = 500;
 
 async function authParams(credentials: ServerCredentials) {
   const salt = Crypto.randomUUID();
@@ -123,36 +97,88 @@ export async function ping(credentials: ServerCredentials): Promise<void> {
   await request<Record<string, never>>(credentials, "ping");
 }
 
-export async function getArtists(credentials: ServerCredentials): Promise<Artist[]> {
-  const body = await request<ArtistsBody>(credentials, "getArtists");
-  return body.artists?.index?.flatMap((index) => index.artist ?? []) ?? [];
-}
-
-export async function getArtist(
+export async function getStreamUrls(
   credentials: ServerCredentials,
-  artistId: string,
-): Promise<Album[]> {
-  const body = await request<ArtistBody>(credentials, "getArtist", { id: artistId });
-  return body.artist?.album ?? [];
-}
-
-export async function getAlbum(
-  credentials: ServerCredentials,
-  albumId: string,
-): Promise<Track[]> {
-  const body = await request<AlbumBody>(credentials, "getAlbum", { id: albumId });
-  return body.album?.song ?? [];
-}
-
-export async function getStreamUrl(
-  credentials: ServerCredentials,
-  trackId: string,
-): Promise<string> {
+  trackIds: string[],
+): Promise<Record<string, string>> {
   const auth = await authParams(credentials);
-  return buildUrl(credentials.serverUrl, "stream", {
-    ...auth,
-    v: API_VERSION,
-    c: CLIENT_NAME,
-    id: trackId,
+
+  return Object.fromEntries(
+    trackIds.map((trackId) => [
+      trackId,
+      buildUrl(credentials.serverUrl, "stream", {
+        ...auth,
+        v: API_VERSION,
+        c: CLIENT_NAME,
+        id: trackId,
+      }),
+    ]),
+  );
+}
+
+export async function getCoverArtUrls(
+  credentials: ServerCredentials,
+  coverArtIds: string[],
+  size = 300,
+): Promise<Record<string, string>> {
+  const ids = [...new Set(coverArtIds.filter(Boolean))];
+  if (ids.length === 0) {
+    return {};
+  }
+
+  const auth = await authParams(credentials);
+  return Object.fromEntries(
+    ids.map((coverArtId) => [
+      coverArtId,
+      buildUrl(credentials.serverUrl, "getCoverArt", {
+        ...auth,
+        v: API_VERSION,
+        c: CLIENT_NAME,
+        id: coverArtId,
+        size,
+      }),
+    ]),
+  );
+}
+
+export async function getAllTracks(
+  credentials: ServerCredentials,
+): Promise<Track[]> {
+  const tracks: Track[] = [];
+  let offset = 0;
+
+  while (true) {
+    const body = await request<SearchBody>(credentials, "search3", {
+      query: "",
+      songCount: TRACK_PAGE_SIZE,
+      songOffset: offset,
+      artistCount: 0,
+      albumCount: 0,
+    });
+    const page = body.searchResult3?.song ?? [];
+    tracks.push(...page);
+
+    if (page.length < TRACK_PAGE_SIZE) {
+      return tracks;
+    }
+    offset += page.length;
+  }
+}
+
+export async function searchTracks(
+  credentials: ServerCredentials,
+  query: string,
+): Promise<Track[]> {
+  const term = query.trim();
+  if (!term) {
+    return [];
+  }
+
+  const body = await request<SearchBody>(credentials, "search3", {
+    query: term,
+    songCount: 100,
+    artistCount: 0,
+    albumCount: 0,
   });
+  return body.searchResult3?.song ?? [];
 }
