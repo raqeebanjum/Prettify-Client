@@ -6,6 +6,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
@@ -16,22 +17,13 @@ import { ping } from "../api/client";
 import type { ServerCredentials } from "../api/auth";
 import { normalizeServerUrl } from "../api/url";
 import { saveCredentials } from "../storage/credentials";
-import { colors } from "../theme";
+import { colors, shadow } from "../theme";
 
 type Props = {
   onConnected: (credentials: ServerCredentials) => void;
 };
 
-const inputStyle = {
-  backgroundColor: colors.surface,
-  borderColor: colors.border,
-  borderRadius: 8,
-  borderWidth: 1,
-  color: colors.text,
-  fontSize: 16,
-  paddingHorizontal: 14,
-  paddingVertical: 13,
-};
+type Field = "url" | "username" | "password" | null;
 
 export function ConnectScreen({ onConnected }: Props) {
   const [serverUrl, setServerUrl] = useState("");
@@ -39,6 +31,7 @@ export function ConnectScreen({ onConnected }: Props) {
   const [password, setPassword] = useState("");
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [focused, setFocused] = useState<Field>(null);
 
   async function handleConnect() {
     const cleanUrl = normalizeServerUrl(serverUrl);
@@ -66,162 +59,291 @@ export function ConnectScreen({ onConnected }: Props) {
       await saveCredentials(credentials);
       onConnected(credentials);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not connect to the server.");
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Could not connect to the server.",
+      );
     } finally {
       setConnecting(false);
     }
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView style={styles.safe}>
+      <View pointerEvents="none" style={styles.glowTop} />
+      <View pointerEvents="none" style={styles.glowBottom} />
+
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={{ flex: 1 }}
+        style={styles.flex}
       >
         <ScrollView
-          contentContainerStyle={{
-            flexGrow: 1,
-            justifyContent: "center",
-            padding: 24,
-          }}
+          contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={{ alignSelf: "center", maxWidth: 420, width: "100%" }}>
-            <View
-              style={{
-                alignItems: "center",
-                alignSelf: "flex-start",
-                backgroundColor: colors.accent,
-                borderRadius: 16,
-                height: 64,
-                justifyContent: "center",
-                marginBottom: 24,
-                width: 64,
-              }}
-            >
-              <Ionicons color={colors.background} name="musical-notes" size={30} />
+          <View style={styles.content}>
+            <View style={styles.brandRow}>
+              <View style={styles.mark}>
+                <Ionicons color={colors.accentInk} name="musical-notes" size={26} />
+              </View>
+              <Text style={styles.wordmark}>Prettify</Text>
             </View>
 
-            <Text style={{ color: colors.text, fontSize: 38, fontWeight: "700" }}>
-              Prettify
-            </Text>
-            <Text
-              style={{
-                color: colors.muted,
-                fontSize: 16,
-                lineHeight: 23,
-                marginBottom: 36,
-                marginTop: 8,
-              }}
-            >
-              Connect to your Navidrome server and bring your library with you.
+            <Text style={styles.title}>Connect your server</Text>
+            <Text style={styles.sub}>
+              Sign in to your own Prettify server to bring your library with you.
             </Text>
 
-            <Text style={{ color: colors.text, fontSize: 13, marginBottom: 7 }}>
-              Server URL
-            </Text>
-            <TextInput
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!connecting}
-              keyboardType="url"
-              onChangeText={setServerUrl}
-              placeholder="http://192.168.1.10:4533"
-              placeholderTextColor={colors.muted}
-              style={inputStyle}
-              textContentType="URL"
-              value={serverUrl}
-            />
+            <View style={styles.card}>
+              <Text style={styles.label}>Server URL</Text>
+              <TextInput
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!connecting}
+                keyboardType="url"
+                onBlur={() => setFocused(null)}
+                onChangeText={setServerUrl}
+                onFocus={() => setFocused("url")}
+                placeholder="http://192.168.1.10:4747"
+                placeholderTextColor={colors.faint}
+                style={[styles.input, focused === "url" && styles.inputFocused]}
+                textContentType="URL"
+                value={serverUrl}
+              />
 
-            <Text
-              style={{
-                color: colors.text,
-                fontSize: 13,
-                marginBottom: 7,
-                marginTop: 18,
-              }}
-            >
-              Username
-            </Text>
-            <TextInput
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!connecting}
-              onChangeText={setUsername}
-              placeholderTextColor={colors.muted}
-              style={inputStyle}
-              textContentType="username"
-              value={username}
-            />
+              <Text style={[styles.label, styles.labelSpaced]}>Username</Text>
+              <TextInput
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!connecting}
+                onBlur={() => setFocused(null)}
+                onChangeText={setUsername}
+                onFocus={() => setFocused("username")}
+                placeholder="admin"
+                placeholderTextColor={colors.faint}
+                style={[
+                  styles.input,
+                  focused === "username" && styles.inputFocused,
+                ]}
+                textContentType="username"
+                value={username}
+              />
 
-            <Text
-              style={{
-                color: colors.text,
-                fontSize: 13,
-                marginBottom: 7,
-                marginTop: 18,
-              }}
-            >
-              Password
-            </Text>
-            <TextInput
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!connecting}
-              onChangeText={setPassword}
-              placeholderTextColor={colors.muted}
-              secureTextEntry
-              style={inputStyle}
-              textContentType="password"
-              value={password}
-            />
-
-            {error ? (
-              <Text
-                style={{
-                  color: colors.danger,
-                  fontSize: 13,
-                  lineHeight: 18,
-                  marginTop: 16,
-                }}
-              >
-                {error}
+              <Text style={[styles.label, styles.labelSpaced]}>
+                Device token
               </Text>
-            ) : null}
+              <TextInput
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!connecting}
+                onBlur={() => setFocused(null)}
+                onChangeText={setPassword}
+                onFocus={() => setFocused("password")}
+                placeholder="pst_…"
+                placeholderTextColor={colors.faint}
+                secureTextEntry
+                style={[
+                  styles.input,
+                  focused === "password" && styles.inputFocused,
+                ]}
+                textContentType="password"
+                value={password}
+              />
+              <Text style={styles.hint}>
+                Create a device token in the server console under Users. Your
+                web password will not work here.
+              </Text>
 
-            <Pressable
-              accessibilityRole="button"
-              disabled={connecting}
-              onPress={() => {
-                void handleConnect();
-              }}
-              style={({ pressed }) => ({
-                alignItems: "center",
-                backgroundColor: colors.accent,
-                borderRadius: 999,
-                height: 52,
-                justifyContent: "center",
-                marginTop: 28,
-                opacity: connecting ? 0.6 : pressed ? 0.8 : 1,
-              })}
-            >
-              {connecting ? (
-                <ActivityIndicator color={colors.background} />
-              ) : (
-                <Text
-                  style={{
-                    color: colors.background,
-                    fontSize: 16,
-                    fontWeight: "700",
-                  }}
-                >
-                  Connect
-                </Text>
-              )}
-            </Pressable>
+              {error ? (
+                <View style={styles.errorBox}>
+                  <Ionicons
+                    color={colors.danger}
+                    name="alert-circle-outline"
+                    size={16}
+                  />
+                  <Text style={styles.errorText}>{error}</Text>
+                </View>
+              ) : null}
+
+              <Pressable
+                accessibilityRole="button"
+                disabled={connecting}
+                onPress={() => {
+                  void handleConnect();
+                }}
+                style={({ pressed }) => [
+                  styles.button,
+                  (connecting || pressed) && styles.buttonPressed,
+                ]}
+              >
+                {connecting ? (
+                  <ActivityIndicator color={colors.accentInk} />
+                ) : (
+                  <Text style={styles.buttonText}>Connect</Text>
+                )}
+              </Pressable>
+            </View>
+
+            <Text style={styles.foot}>
+              Credentials stay on this phone. Nothing is uploaded.
+            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  safe: {
+    backgroundColor: colors.background,
+    flex: 1,
+  },
+  flex: {
+    flex: 1,
+  },
+  glowTop: {
+    backgroundColor: colors.accent,
+    borderRadius: 999,
+    height: 260,
+    opacity: 0.09,
+    position: "absolute",
+    right: -90,
+    top: -110,
+    width: 260,
+  },
+  glowBottom: {
+    backgroundColor: "#5B73FF",
+    borderRadius: 999,
+    bottom: -140,
+    height: 280,
+    left: -120,
+    opacity: 0.08,
+    position: "absolute",
+    width: 280,
+  },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: "center",
+    padding: 24,
+  },
+  content: {
+    alignSelf: "center",
+    maxWidth: 420,
+    width: "100%",
+  },
+  brandRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 30,
+  },
+  mark: {
+    alignItems: "center",
+    backgroundColor: colors.accent,
+    borderRadius: 15,
+    height: 52,
+    justifyContent: "center",
+    width: 52,
+    ...shadow.glow,
+  },
+  wordmark: {
+    color: colors.text,
+    fontSize: 28,
+    fontWeight: "700",
+    letterSpacing: -0.9,
+  },
+  title: {
+    color: colors.text,
+    fontSize: 26,
+    fontWeight: "700",
+    letterSpacing: -0.6,
+  },
+  sub: {
+    color: colors.muted,
+    fontSize: 14,
+    lineHeight: 21,
+    marginTop: 8,
+    maxWidth: 340,
+  },
+  card: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginTop: 26,
+    padding: 20,
+    ...shadow.card,
+  },
+  label: {
+    color: colors.muted,
+    fontSize: 10.5,
+    fontWeight: "700",
+    letterSpacing: 1.1,
+    marginBottom: 7,
+    textTransform: "uppercase",
+  },
+  labelSpaced: {
+    marginTop: 16,
+  },
+  input: {
+    backgroundColor: colors.background,
+    borderColor: colors.border,
+    borderRadius: 12,
+    borderWidth: 1,
+    color: colors.text,
+    fontSize: 15.5,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+  },
+  inputFocused: {
+    borderColor: "rgba(30, 215, 96, 0.6)",
+  },
+  hint: {
+    color: colors.faint,
+    fontSize: 11.5,
+    lineHeight: 16,
+    marginTop: 8,
+  },
+  errorBox: {
+    alignItems: "flex-start",
+    backgroundColor: colors.dangerSoft,
+    borderColor: "rgba(241, 94, 108, 0.28)",
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 16,
+    padding: 11,
+  },
+  errorText: {
+    color: "#FFB7BE",
+    flex: 1,
+    fontSize: 12.5,
+    lineHeight: 18,
+  },
+  button: {
+    alignItems: "center",
+    backgroundColor: colors.accent,
+    borderRadius: 999,
+    height: 50,
+    justifyContent: "center",
+    marginTop: 22,
+    ...shadow.glow,
+  },
+  buttonPressed: {
+    opacity: 0.75,
+  },
+  buttonText: {
+    color: colors.accentInk,
+    fontSize: 15.5,
+    fontWeight: "700",
+  },
+  foot: {
+    color: colors.faint,
+    fontSize: 11.5,
+    marginTop: 18,
+    textAlign: "center",
+  },
+});

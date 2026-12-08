@@ -5,7 +5,7 @@ import {
   type BottomTabBarProps,
 } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import type { ServerCredentials } from "../api/client";
 import { MiniPlayer } from "../components/MiniPlayer";
@@ -51,11 +51,13 @@ function MainTabs({ credentials, onChangeServer }: Props) {
         sceneStyle: { backgroundColor: colors.background },
         tabBarActiveTintColor: colors.text,
         tabBarHideOnKeyboard: true,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
+        tabBarInactiveTintColor: colors.faint,
+        tabBarIconStyle: { marginTop: 3 },
+        tabBarLabelStyle: { fontSize: 10.5, fontWeight: "600" },
         tabBarStyle: {
           backgroundColor: colors.background,
-          borderTopWidth: 0,
+          borderTopColor: colors.border,
+          borderTopWidth: StyleSheet.hairlineWidth,
           elevation: 0,
         },
       }}
@@ -81,7 +83,12 @@ function MainTabs({ credentials, onChangeServer }: Props) {
             }}
           >
             <LibraryStack.Screen name="LibraryHome">
-              {() => <LibraryScreen onChangeServer={onChangeServer} />}
+              {() => (
+                <LibraryScreen
+                  credentials={credentials}
+                  onChangeServer={onChangeServer}
+                />
+              )}
             </LibraryStack.Screen>
             <LibraryStack.Screen name="AllTracks">
               {() => <AllTracksScreen credentials={credentials} />}

@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   FlatList,
   Pressable,
+  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -20,16 +21,33 @@ import {
 import { SongRow } from "../components/SongRow";
 import type { LibraryStackParamList } from "../navigation/types";
 import { usePlayback } from "../playback/PlaybackProvider";
-import { colors } from "../theme";
+import { colors, layout } from "../theme";
 
 type Props = {
   credentials: ServerCredentials;
 };
 
 const PAGE_SIZE = 100;
+const SKELETON_ROWS = 8;
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Could not load your tracks.";
+}
+
+function SkeletonList() {
+  return (
+    <View style={styles.skeletonList}>
+      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+        <View key={index} style={styles.skeletonRow}>
+          <View style={styles.skeletonArt} />
+          <View style={styles.skeletonText}>
+            <View style={[styles.skeletonLine, { width: "62%" }]} />
+            <View style={[styles.skeletonLine, styles.skeletonLineShort]} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 export function AllTracksScreen({ credentials }: Props) {
@@ -140,106 +158,56 @@ export function AllTracksScreen({ credentials }: Props) {
   }
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.background }}>
-      <View
-        style={{
-          alignItems: "center",
-          flexDirection: "row",
-          gap: 8,
-          paddingHorizontal: 12,
-          paddingVertical: 8,
-        }}
-      >
+    <SafeAreaView edges={["top"]} style={styles.safe}>
+      <View style={styles.header}>
         <Pressable
           accessibilityLabel="Back to library"
           accessibilityRole="button"
-          hitSlop={10}
+          hitSlop={8}
           onPress={() => navigation.goBack()}
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, padding: 8 })}
+          style={({ pressed }) => [styles.back, pressed && styles.pressed]}
         >
-          <Ionicons color={colors.text} name="chevron-back" size={26} />
+          <Ionicons color={colors.text} name="chevron-back" size={22} />
         </Pressable>
-        <View>
-          <Text style={{ color: colors.text, fontSize: 22, fontWeight: "700" }}>
-            All Tracks
-          </Text>
-          {!initialLoading && tracks.length > 0 ? (
-            <Text style={{ color: colors.muted, fontSize: 12 }}>
-              {tracks.length}
-              {hasMore ? "+" : ""} songs
-            </Text>
-          ) : null}
+        <View style={styles.headerText}>
+          <Text style={styles.eyebrow}>Collection</Text>
+          <Text style={styles.title}>All Tracks</Text>
         </View>
+        {!initialLoading && tracks.length > 0 ? (
+          <View style={styles.countPill}>
+            <Text style={styles.countText}>
+              {tracks.length}
+              {hasMore ? "+" : ""}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
-      {initialLoading ? (
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-          <ActivityIndicator color={colors.accent} size="large" />
-          <Text style={{ color: colors.muted, marginTop: 16 }}>
-            Loading your library...
-          </Text>
-        </View>
-      ) : null}
+      {initialLoading ? <SkeletonList /> : null}
 
       {!initialLoading && error && tracks.length === 0 ? (
-        <View
-          style={{
-            alignItems: "center",
-            flex: 1,
-            gap: 14,
-            justifyContent: "center",
-            padding: 24,
-          }}
-        >
-          <Text style={{ color: colors.danger, textAlign: "center" }}>{error}</Text>
+        <View style={styles.center}>
+          <View style={styles.stateIcon}>
+            <Ionicons color={colors.muted} name="cloud-offline-outline" size={22} />
+          </View>
+          <Text style={styles.stateTitle}>Could not load your library</Text>
+          <Text style={styles.stateText}>{error}</Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => setReloadKey((value) => value + 1)}
-            style={({ pressed }) => ({
-              backgroundColor: colors.text,
-              borderRadius: 999,
-              opacity: pressed ? 0.7 : 1,
-              paddingHorizontal: 20,
-              paddingVertical: 10,
-            })}
+            style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
           >
-            <Text style={{ color: colors.background, fontWeight: "700" }}>
-              Try again
-            </Text>
+            <Text style={styles.primaryBtnText}>Try again</Text>
           </Pressable>
         </View>
       ) : null}
 
       {!initialLoading && tracks.length > 0 ? (
         <FlatList
-          contentContainerStyle={{ paddingBottom: 20 }}
+          contentContainerStyle={styles.listContent}
           data={tracks}
           keyExtractor={(track) => track.id}
           keyboardShouldPersistTaps="handled"
-          ListFooterComponent={
-            loadingMore ? (
-              <ActivityIndicator
-                color={colors.accent}
-                style={{ paddingVertical: 20 }}
-              />
-            ) : error ? (
-              <View style={{ alignItems: "center", padding: 20 }}>
-                <Text style={{ color: colors.danger, marginBottom: 12 }}>
-                  {error}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    void loadNextPage();
-                  }}
-                >
-                  <Text style={{ color: colors.text, fontWeight: "700" }}>
-                    Try again
-                  </Text>
-                </Pressable>
-              </View>
-            ) : undefined
-          }
           onEndReached={() => {
             void loadNextPage();
           }}
@@ -254,12 +222,202 @@ export function AllTracksScreen({ credentials }: Props) {
               track={item}
             />
           )}
+          ListFooterComponent={
+            loadingMore ? (
+              <View style={styles.footer}>
+                <ActivityIndicator color={colors.accent} />
+              </View>
+            ) : error ? (
+              <View style={styles.footer}>
+                <Text style={styles.footerError}>{error}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    void loadNextPage();
+                  }}
+                  style={({ pressed }) => [styles.linkBtn, pressed && styles.pressed]}
+                >
+                  <Text style={styles.linkText}>Try again</Text>
+                </Pressable>
+              </View>
+            ) : !hasMore ? (
+              <Text style={styles.endText}>End of library</Text>
+            ) : undefined
+          }
         />
       ) : null}
 
       {!initialLoading && !error && tracks.length === 0 ? (
-        <Text style={{ color: colors.muted, padding: 20 }}>No tracks found.</Text>
+        <View style={styles.center}>
+          <View style={styles.stateIcon}>
+            <Ionicons color={colors.muted} name="musical-notes-outline" size={22} />
+          </View>
+          <Text style={styles.stateTitle}>No tracks yet</Text>
+          <Text style={styles.stateText}>
+            Add a music folder from the server console, then scan it.
+          </Text>
+        </View>
       ) : null}
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  safe: {
+    backgroundColor: colors.background,
+    flex: 1,
+  },
+  header: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+    paddingBottom: 14,
+    paddingHorizontal: layout.gutter,
+    paddingTop: 10,
+  },
+  back: {
+    alignItems: "center",
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    height: 36,
+    justifyContent: "center",
+    width: 36,
+  },
+  pressed: {
+    opacity: 0.62,
+  },
+  headerText: {
+    flex: 1,
+    gap: 3,
+  },
+  eyebrow: {
+    color: colors.muted,
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.5,
+    textTransform: "uppercase",
+  },
+  title: {
+    color: colors.text,
+    fontSize: 22,
+    fontWeight: "700",
+    letterSpacing: -0.4,
+  },
+  countPill: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  countText: {
+    color: colors.muted,
+    fontSize: 11.5,
+    fontVariant: ["tabular-nums"],
+    fontWeight: "600",
+  },
+  listContent: {
+    paddingBottom: 24,
+  },
+  skeletonList: {
+    gap: 6,
+    paddingHorizontal: layout.gutter,
+    paddingTop: 4,
+  },
+  skeletonRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+    paddingVertical: 7,
+  },
+  skeletonArt: {
+    backgroundColor: colors.elevated,
+    borderRadius: 9,
+    height: 52,
+    width: 52,
+  },
+  skeletonText: {
+    flex: 1,
+    gap: 8,
+  },
+  skeletonLine: {
+    backgroundColor: colors.elevated,
+    borderRadius: 4,
+    height: 10,
+  },
+  skeletonLineShort: {
+    height: 8,
+    width: "38%",
+  },
+  center: {
+    alignItems: "center",
+    flex: 1,
+    justifyContent: "center",
+    padding: 32,
+  },
+  stateIcon: {
+    alignItems: "center",
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    height: 52,
+    justifyContent: "center",
+    marginBottom: 16,
+    width: 52,
+  },
+  stateTitle: {
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: "700",
+    letterSpacing: -0.2,
+  },
+  stateText: {
+    color: colors.muted,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 6,
+    maxWidth: 280,
+    textAlign: "center",
+  },
+  primaryBtn: {
+    backgroundColor: colors.accent,
+    borderRadius: 999,
+    marginTop: 20,
+    paddingHorizontal: 22,
+    paddingVertical: 11,
+  },
+  primaryBtnText: {
+    color: colors.accentInk,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  footer: {
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 20,
+  },
+  footerError: {
+    color: colors.danger,
+    fontSize: 13,
+    textAlign: "center",
+  },
+  linkBtn: {
+    padding: 4,
+  },
+  linkText: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  endText: {
+    color: colors.faint,
+    fontSize: 11.5,
+    letterSpacing: 0.3,
+    paddingVertical: 22,
+    textAlign: "center",
+  },
+});

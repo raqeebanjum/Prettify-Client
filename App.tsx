@@ -1,6 +1,7 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { DarkTheme, NavigationContainer } from "@react-navigation/native";
 import { useEffect, useState } from "react";
-import { StatusBar, Text, View } from "react-native";
+import { StatusBar, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import type { ServerCredentials } from "./src/api/auth";
@@ -62,15 +63,11 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar barStyle="light-content" />
       {loading ? (
-        <View
-          style={{
-            alignItems: "center",
-            backgroundColor: colors.background,
-            flex: 1,
-            justifyContent: "center",
-          }}
-        >
-          <Text style={{ color: colors.muted }}>Loading saved server...</Text>
+        <View style={styles.loading}>
+          <View style={styles.mark}>
+            <Ionicons color={colors.accentInk} name="musical-notes" size={24} />
+          </View>
+          <Text style={styles.loadingText}>Loading Prettify…</Text>
         </View>
       ) : credentials ? (
         <PlaybackProvider credentials={credentials}>
@@ -87,3 +84,25 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  loading: {
+    alignItems: "center",
+    backgroundColor: colors.background,
+    flex: 1,
+    gap: 16,
+    justifyContent: "center",
+  },
+  mark: {
+    alignItems: "center",
+    backgroundColor: colors.accent,
+    borderRadius: 14,
+    height: 48,
+    justifyContent: "center",
+    width: 48,
+  },
+  loadingText: {
+    color: colors.muted,
+    fontSize: 13,
+  },
+});
