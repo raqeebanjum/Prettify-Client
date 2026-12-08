@@ -19,6 +19,8 @@ import {
   type ServerCredentials,
   type Track,
 } from "../api/client";
+import { bitrateFor } from "../quality";
+import { loadPlaybackQuality } from "../storage/settings";
 
 type PlaybackContextValue = {
   contextName: string;
@@ -99,10 +101,12 @@ export function PlaybackProvider({ children, credentials }: Props) {
       const queue = tracks.slice(windowStart, windowStart + 100);
       const queueIndex = startIndex - windowStart;
 
+      const maxBitRate = bitrateFor(await loadPlaybackQuality());
       const [streamUrls, covers] = await Promise.all([
         getStreamUrls(
           credentials,
           queue.map((track) => track.id),
+          maxBitRate,
         ),
         getCoverArtUrls(
           credentials,

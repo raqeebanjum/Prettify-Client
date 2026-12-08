@@ -18,6 +18,7 @@ import { AllTracksScreen } from "../screens/AllTracksScreen";
 import { LibraryScreen } from "../screens/LibraryScreen";
 import { PlayerScreen } from "../screens/PlayerScreen";
 import { SearchScreen } from "../screens/SearchScreen";
+import { SettingsScreen } from "../screens/SettingsScreen";
 import { colors } from "../theme";
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
@@ -83,15 +84,18 @@ function MainTabs({ credentials, onChangeServer }: Props) {
             }}
           >
             <LibraryStack.Screen name="LibraryHome">
+              {() => <LibraryScreen credentials={credentials} />}
+            </LibraryStack.Screen>
+            <LibraryStack.Screen name="AllTracks">
+              {() => <AllTracksScreen credentials={credentials} />}
+            </LibraryStack.Screen>
+            <LibraryStack.Screen name="Settings">
               {() => (
-                <LibraryScreen
+                <SettingsScreen
                   credentials={credentials}
                   onChangeServer={onChangeServer}
                 />
               )}
-            </LibraryStack.Screen>
-            <LibraryStack.Screen name="AllTracks">
-              {() => <AllTracksScreen credentials={credentials} />}
             </LibraryStack.Screen>
           </LibraryStack.Navigator>
         )}

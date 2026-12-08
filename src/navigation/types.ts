@@ -11,4 +11,5 @@ export type MainTabParamList = {
 export type LibraryStackParamList = {
   LibraryHome: undefined;
   AllTracks: undefined;
+  Settings: undefined;
 };

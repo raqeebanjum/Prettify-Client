@@ -114,8 +114,10 @@ export async function ping(credentials: ServerCredentials): Promise<void> {
 export async function getStreamUrls(
   credentials: ServerCredentials,
   trackIds: string[],
+  maxBitRate = 0,
 ): Promise<Record<string, string>> {
   const auth = await authParams(credentials);
+  const quality = maxBitRate > 0 ? { maxBitRate: String(maxBitRate) } : {};
 
   return Object.fromEntries(
     trackIds.map((trackId) => [
@@ -125,6 +127,7 @@ export async function getStreamUrls(
         v: API_VERSION,
         c: CLIENT_NAME,
         id: trackId,
+        ...quality,
       }),
     ]),
   );

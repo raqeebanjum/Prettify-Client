@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
@@ -16,14 +16,13 @@ import { colors, layout, shadow } from "../theme";
 
 type Props = {
   credentials: ServerCredentials;
-  onChangeServer: () => Promise<void>;
 };
 
 function serverLabel(serverUrl: string): string {
   return serverUrl.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 }
 
-export function LibraryScreen({ credentials, onChangeServer }: Props) {
+export function LibraryScreen({ credentials }: Props) {
   const navigation =
     useNavigation<NativeStackNavigationProp<LibraryStackParamList>>();
   const [covers, setCovers] = useState<string[]>([]);
@@ -53,23 +52,6 @@ export function LibraryScreen({ credentials, onChangeServer }: Props) {
     };
   }, [credentials]);
 
-  function confirmChangeServer() {
-    Alert.alert(
-      "Change server",
-      "This removes the saved login from this phone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Change",
-          style: "destructive",
-          onPress: () => {
-            void onChangeServer();
-          },
-        },
-      ],
-    );
-  }
-
   const tiles = Array.from({ length: 4 }, (_, index) => covers[index]);
 
   return (
@@ -83,7 +65,7 @@ export function LibraryScreen({ credentials, onChangeServer }: Props) {
           accessibilityLabel="Change server"
           accessibilityRole="button"
           hitSlop={8}
-          onPress={confirmChangeServer}
+          onPress={() => navigation.navigate("Settings")}
           style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
         >
           <Ionicons color={colors.textSoft} name="settings-outline" size={20} />
@@ -126,7 +108,7 @@ export function LibraryScreen({ credentials, onChangeServer }: Props) {
           <Pressable
             accessibilityRole="button"
             hitSlop={8}
-            onPress={confirmChangeServer}
+            onPress={() => navigation.navigate("Settings")}
           >
             <Text style={styles.change}>Change</Text>
           </Pressable>
