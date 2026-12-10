@@ -105,13 +105,6 @@ export function LibraryScreen({ credentials }: Props) {
           <Text numberOfLines={1} style={styles.serverText}>
             {serverLabel(credentials.serverUrl)}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={() => navigation.navigate("Settings")}
-          >
-            <Text style={styles.change}>Change</Text>
-          </Pressable>
         </View>
       </View>
     </SafeAreaView>
@@ -237,10 +230,5 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontWeight: "500",
-  },
-  change: {
-    color: colors.accent,
-    fontSize: 12,
-    fontWeight: "700",
   },
 });
