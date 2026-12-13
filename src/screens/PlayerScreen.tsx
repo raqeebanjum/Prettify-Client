@@ -1,9 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useState } from "react";
+import { useMemo, useRef } from "react";
 import {
   ActivityIndicator,
+  Animated,
+  PanResponder,
   Pressable,
   StyleSheet,
   Text,
@@ -13,7 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CoverArt } from "../components/CoverArt";
-import { formatTime } from "../formatTime";
+import { SeekBar } from "../components/SeekBar";
 import type { RootStackParamList } from "../navigation/types";
 import { usePlayback } from "../playback/PlaybackProvider";
 import { colors, shadow } from "../theme";
@@ -36,11 +38,42 @@ export function PlayerScreen() {
     seekTo,
     togglePlayPause,
   } = usePlayback();
-  const [progressWidth, setProgressWidth] = useState(0);
+  const dismissY = useRef(new Animated.Value(0)).current;
+  const dismissOpacity = dismissY.interpolate({
+    inputRange: [0, 220],
+    outputRange: [1, 0.4],
+    extrapolate: "clamp",
+  });
+  const panResponder = useMemo(() => {
+    const settle = () =>
+      Animated.spring(dismissY, {
+        bounciness: 0,
+        speed: 20,
+        toValue: 0,
+        useNativeDriver: true,
+      }).start();
+
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_event, gesture) =>
+        gesture.dy > 6 && gesture.dy > Math.abs(gesture.dx),
+      onPanResponderGrant: () => {
+        dismissY.stopAnimation();
+      },
+      onPanResponderMove: (_event, gesture) => {
+        dismissY.setValue(Math.min(Math.max(0, gesture.dy), 280));
+      },
+      onPanResponderRelease: (_event, gesture) => {
+        if (gesture.dy > 100 || gesture.vy > 0.7) {
+          navigation.goBack();
+          return;
+        }
+        settle();
+      },
+      onPanResponderTerminate: settle,
+    });
+  }, [dismissY, navigation]);
 
   const artworkSize = Math.min(width - 64, height * 0.4, 340);
-  const progress =
-    duration > 0 ? Math.min(Math.max(position / duration, 0), 1) : 0;
 
   return (
     <View
@@ -80,7 +113,15 @@ export function PlayerScreen() {
       {currentTrack ? (
         <>
           <View style={styles.artWrap}>
-            <CoverArt radius={16} size={artworkSize} uri={currentArtworkUrl} />
+            <Animated.View
+              {...panResponder.panHandlers}
+              style={{
+                opacity: dismissOpacity,
+                transform: [{ translateY: dismissY }],
+              }}
+            >
+              <CoverArt radius={16} size={artworkSize} uri={currentArtworkUrl} />
+            </Animated.View>
           </View>
 
           <View style={styles.info}>
@@ -97,43 +138,7 @@ export function PlayerScreen() {
             ) : null}
           </View>
 
-          <View style={styles.progressArea}>
-            <Pressable
-              accessibilityLabel="Seek in track"
-              accessibilityRole="adjustable"
-              onLayout={(event) =>
-                setProgressWidth(event.nativeEvent.layout.width)
-              }
-              onPress={(event) => {
-                if (progressWidth > 0 && duration > 0) {
-                  seekTo(
-                    (event.nativeEvent.locationX / progressWidth) * duration,
-                  );
-                }
-              }}
-              style={styles.seek}
-            >
-              <View style={styles.track}>
-                <View
-                  style={[styles.fill, { width: `${progress * 100}%` }]}
-                />
-              </View>
-              <View
-                style={[
-                  styles.thumb,
-                  {
-                    left: `${progress * 100}%`,
-                    opacity: progress > 0 ? 1 : 0,
-                  },
-                ]}
-              />
-            </Pressable>
-
-            <View style={styles.times}>
-              <Text style={styles.time}>{formatTime(position)}</Text>
-              <Text style={styles.time}>{formatTime(duration)}</Text>
-            </View>
-          </View>
+          <SeekBar duration={duration} onSeek={seekTo} position={position} />
 
           <View style={styles.controls}>
             <Pressable
@@ -263,42 +268,6 @@ const styles = StyleSheet.create({
     color: colors.faint,
     fontSize: 12,
     marginTop: 1,
-  },
-  progressArea: {
-    marginTop: 20,
-  },
-  seek: {
-    height: 26,
-    justifyContent: "center",
-  },
-  track: {
-    backgroundColor: colors.highlight,
-    borderRadius: 2,
-    height: 4,
-    overflow: "hidden",
-  },
-  fill: {
-    backgroundColor: colors.accent,
-    borderRadius: 2,
-    height: 4,
-  },
-  thumb: {
-    backgroundColor: colors.text,
-    borderRadius: 999,
-    height: 10,
-    marginLeft: -5,
-    marginTop: -7,
-    width: 10,
-  },
-  times: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 2,
-  },
-  time: {
-    color: colors.faint,
-    fontSize: 11,
-    fontVariant: ["tabular-nums"],
   },
   controls: {
     alignItems: "center",

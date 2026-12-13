@@ -49,7 +49,8 @@ type Props = {
 };
 
 export function PlaybackProvider({ children, credentials }: Props) {
-  const playlist = useAudioPlaylist();
+  // Keep lyric highlighting and the seek bar responsive; the default is 500 ms.
+  const playlist = useAudioPlaylist({ updateInterval: 250 });
   const playback = useAudioPlaylistStatus(playlist);
   const [queue, setQueue] = useState<Track[]>([]);
   const [coverUrls, setCoverUrls] = useState<Record<string, string>>({});
