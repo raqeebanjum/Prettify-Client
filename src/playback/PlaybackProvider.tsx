@@ -37,6 +37,7 @@ type PlaybackContextValue = {
   next: () => void;
   previous: () => void;
   position: number;
+  resume: () => void;
   seekTo: (seconds: number) => void;
   togglePlayPause: () => void;
 };
@@ -180,6 +181,7 @@ export function PlaybackProvider({ children, credentials }: Props) {
         next: () => playlist.next(),
         previous: () => playlist.previous(),
         position: playback.currentTime,
+        resume: () => playlist.play(),
         seekTo: (seconds) => {
           void playlist.seekTo(seconds);
         },

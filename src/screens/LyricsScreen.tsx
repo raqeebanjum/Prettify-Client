@@ -43,6 +43,7 @@ export function LyricsScreen({ credentials }: Props) {
     next,
     position,
     previous,
+    resume,
     seekTo,
     togglePlayPause,
   } = usePlayback();
@@ -152,6 +153,7 @@ export function LyricsScreen({ credentials }: Props) {
 
   function handleLinePress(index: number, start: number) {
     seekTo(start);
+    resume();
     setFollow(true);
     if (resumeTimer.current) {
       clearTimeout(resumeTimer.current);
@@ -254,7 +256,7 @@ export function LyricsScreen({ credentials }: Props) {
                 <Pressable
                   accessibilityLabel={
                     canSeek
-                      ? `Seek to ${formatTime(start)}`
+                      ? `Play from ${formatTime(start)}`
                       : undefined
                   }
                   accessibilityRole={canSeek ? "button" : undefined}
