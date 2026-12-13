@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -14,13 +14,23 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import {
+  getLyrics,
+  type ServerCredentials,
+  type TrackLyrics,
+} from "../api/client";
 import { CoverArt } from "../components/CoverArt";
+import { LyricsPreview } from "../components/LyricsPreview";
 import { SeekBar } from "../components/SeekBar";
 import type { RootStackParamList } from "../navigation/types";
 import { usePlayback } from "../playback/PlaybackProvider";
 import { colors, shadow } from "../theme";
 
-export function PlayerScreen() {
+type Props = {
+  credentials: ServerCredentials;
+};
+
+export function PlayerScreen({ credentials }: Props) {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
@@ -73,7 +83,41 @@ export function PlayerScreen() {
     });
   }, [dismissY, navigation]);
 
-  const artworkSize = Math.min(width - 64, height * 0.4, 340);
+  const [lyrics, setLyrics] = useState<TrackLyrics | null>(null);
+
+  useEffect(() => {
+    const track = currentTrack;
+    if (!track) {
+      setLyrics(null);
+      return;
+    }
+
+    let active = true;
+    setLyrics(null);
+
+    getLyrics(credentials, track)
+      .then((result) => {
+        if (active) {
+          setLyrics(result);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setLyrics(null);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [credentials, currentTrack]);
+
+  const hasLyrics = lyrics !== null && lyrics.lines.length > 0;
+  const artworkSize = Math.min(
+    width - 64,
+    height * (hasLyrics ? 0.35 : 0.4),
+    340,
+  );
 
   return (
     <View
@@ -180,9 +224,17 @@ export function PlayerScreen() {
             </Pressable>
           </View>
 
-          <Text numberOfLines={1} style={styles.context}>
-            Playing from {contextName}
-          </Text>
+          {lyrics && lyrics.lines.length > 0 ? (
+            <LyricsPreview
+              lyrics={lyrics}
+              onPress={() => navigation.navigate("Lyrics")}
+              position={position}
+            />
+          ) : (
+            <Text numberOfLines={1} style={styles.context}>
+              Playing from {contextName}
+            </Text>
+          )}
         </>
       ) : (
         <View style={styles.emptyWrap}>

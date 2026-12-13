@@ -20,6 +20,7 @@ import { AlbumsScreen } from "../screens/AlbumsScreen";
 import { ArtistScreen } from "../screens/ArtistScreen";
 import { ArtistsScreen } from "../screens/ArtistsScreen";
 import { LibraryScreen } from "../screens/LibraryScreen";
+import { LyricsScreen } from "../screens/LyricsScreen";
 import { PlayerScreen } from "../screens/PlayerScreen";
 import { SearchScreen } from "../screens/SearchScreen";
 import { SettingsScreen } from "../screens/SettingsScreen";
@@ -164,13 +165,23 @@ export function AppNavigator({ credentials, onChangeServer }: Props) {
         )}
       </RootStack.Screen>
       <RootStack.Screen
-        component={PlayerScreen}
         name="Player"
         options={{
           animation: "slide_from_bottom",
           presentation: "fullScreenModal",
         }}
-      />
+      >
+        {() => <PlayerScreen credentials={credentials} />}
+      </RootStack.Screen>
+      <RootStack.Screen
+        name="Lyrics"
+        options={{
+          animation: "slide_from_bottom",
+          presentation: "fullScreenModal",
+        }}
+      >
+        {() => <LyricsScreen credentials={credentials} />}
+      </RootStack.Screen>
     </RootStack.Navigator>
   );
 }
