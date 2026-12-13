@@ -16,11 +16,9 @@ export function LyricsPreview({ lyrics, onPress, position }: Props) {
     return null;
   }
 
-  const index = lyrics.synced
-    ? Math.max(activeLyricIndex(lyrics.lines, position), 0)
-    : 0;
-  const current = lyrics.lines[index];
-  const next = lyrics.lines[index + 1];
+  const index = lyrics.synced ? activeLyricIndex(lyrics.lines, position) : 0;
+  const current = index >= 0 ? lyrics.lines[index] : undefined;
+  const next = index >= 0 ? lyrics.lines[index + 1] : undefined;
 
   return (
     <Pressable
@@ -31,13 +29,11 @@ export function LyricsPreview({ lyrics, onPress, position }: Props) {
     >
       <View style={styles.text}>
         <Text numberOfLines={1} style={styles.current}>
-          {current?.value}
+          {current?.value ?? " "}
         </Text>
-        {next ? (
-          <Text numberOfLines={1} style={styles.next}>
-            {next.value}
-          </Text>
-        ) : null}
+        <Text numberOfLines={1} style={styles.next}>
+          {next?.value ?? " "}
+        </Text>
       </View>
       <Ionicons color={colors.faint} name="expand-outline" size={15} />
     </Pressable>
