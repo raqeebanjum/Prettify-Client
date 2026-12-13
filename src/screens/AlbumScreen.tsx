@@ -21,7 +21,7 @@ import {
 } from "../api/client";
 import { CoverArt } from "../components/CoverArt";
 import { formatTime } from "../formatTime";
-import type { LibraryStackParamList } from "../navigation/types";
+import type { AlbumRouteParamList } from "../navigation/types";
 import { usePlayback } from "../playback/PlaybackProvider";
 import { colors, layout, shadow } from "../theme";
 
@@ -115,7 +115,7 @@ function TrackRow({ active, index, onPress, track }: TrackRowProps) {
 
 export function AlbumScreen({ albumId, albumName, credentials }: Props) {
   const navigation =
-    useNavigation<NativeStackNavigationProp<LibraryStackParamList>>();
+    useNavigation<NativeStackNavigationProp<AlbumRouteParamList>>();
   const { width } = useWindowDimensions();
   const { currentTrack, playTracks } = usePlayback();
   const artSize = Math.min(width - 96, 260);

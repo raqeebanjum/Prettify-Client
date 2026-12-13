@@ -82,6 +82,12 @@ type AlbumListBody = {
   };
 };
 
+type RandomSongsBody = {
+  randomSongs?: {
+    song?: Track[];
+  };
+};
+
 type AlbumBody = {
   album?: Album & {
     song?: Track[];
@@ -253,17 +259,52 @@ export async function getTracksPage(
   return searchSongs(credentials, "", offset, limit);
 }
 
+type AlbumListType = "alphabeticalByName" | "newest" | "recent";
+
+async function getAlbumList(
+  credentials: ServerCredentials,
+  type: AlbumListType,
+  offset: number,
+  limit: number,
+): Promise<Album[]> {
+  const body = await request<AlbumListBody>(credentials, "getAlbumList2", {
+    type,
+    size: limit,
+    offset,
+  });
+  return body.albumList2?.album ?? [];
+}
+
 export async function getAlbumsPage(
   credentials: ServerCredentials,
   offset: number,
   limit: number,
 ): Promise<Album[]> {
-  const body = await request<AlbumListBody>(credentials, "getAlbumList2", {
-    type: "alphabeticalByName",
-    size: limit,
-    offset,
+  return getAlbumList(credentials, "alphabeticalByName", offset, limit);
+}
+
+export async function getNewestAlbums(
+  credentials: ServerCredentials,
+  limit: number,
+): Promise<Album[]> {
+  return getAlbumList(credentials, "newest", 0, limit);
+}
+
+export async function getRecentAlbums(
+  credentials: ServerCredentials,
+  limit: number,
+): Promise<Album[]> {
+  return getAlbumList(credentials, "recent", 0, limit);
+}
+
+export async function getRandomSongs(
+  credentials: ServerCredentials,
+  size: number,
+): Promise<Track[]> {
+  const body = await request<RandomSongsBody>(credentials, "getRandomSongs", {
+    size,
   });
-  return body.albumList2?.album ?? [];
+  return body.randomSongs?.song ?? [];
 }
 
 export async function getAlbum(

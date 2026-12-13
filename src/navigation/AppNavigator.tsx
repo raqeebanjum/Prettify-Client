@@ -10,6 +10,7 @@ import { StyleSheet, View } from "react-native";
 import type { ServerCredentials } from "../api/client";
 import { MiniPlayer } from "../components/MiniPlayer";
 import type {
+  HomeStackParamList,
   LibraryStackParamList,
   MainTabParamList,
   RootStackParamList,
@@ -19,6 +20,7 @@ import { AlbumScreen } from "../screens/AlbumScreen";
 import { AlbumsScreen } from "../screens/AlbumsScreen";
 import { ArtistScreen } from "../screens/ArtistScreen";
 import { ArtistsScreen } from "../screens/ArtistsScreen";
+import { HomeScreen } from "../screens/HomeScreen";
 import { LibraryScreen } from "../screens/LibraryScreen";
 import { LyricsScreen } from "../screens/LyricsScreen";
 import { PlayerScreen } from "../screens/PlayerScreen";
@@ -28,6 +30,7 @@ import { colors } from "../theme";
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
+const HomeStack = createNativeStackNavigator<HomeStackParamList>();
 const LibraryStack = createNativeStackNavigator<LibraryStackParamList>();
 
 type Props = {
@@ -51,7 +54,7 @@ function AppTabBar(props: BottomTabBarProps) {
 function MainTabs({ credentials, onChangeServer }: Props) {
   return (
     <Tab.Navigator
-      initialRouteName="Library"
+      initialRouteName="Home"
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.background },
@@ -69,6 +72,56 @@ function MainTabs({ credentials, onChangeServer }: Props) {
       }}
       tabBar={(props) => <AppTabBar {...props} />}
     >
+      <Tab.Screen
+        name="Home"
+        options={{
+          tabBarIcon: ({ color, focused, size }) => (
+            <Ionicons
+              color={color}
+              name={focused ? "home" : "home-outline"}
+              size={size}
+            />
+          ),
+        }}
+      >
+        {() => (
+          <HomeStack.Navigator
+            screenOptions={{
+              contentStyle: { backgroundColor: colors.background },
+              headerShown: false,
+            }}
+          >
+            <HomeStack.Screen name="HomeHome">
+              {() => <HomeScreen credentials={credentials} />}
+            </HomeStack.Screen>
+            <HomeStack.Screen name="Album">
+              {({ route }) => (
+                <AlbumScreen
+                  albumId={route.params.albumId}
+                  albumName={route.params.albumName}
+                  credentials={credentials}
+                />
+              )}
+            </HomeStack.Screen>
+          </HomeStack.Navigator>
+        )}
+      </Tab.Screen>
+
+      <Tab.Screen
+        name="Search"
+        options={{
+          tabBarIcon: ({ color, focused, size }) => (
+            <Ionicons
+              color={color}
+              name={focused ? "search" : "search-outline"}
+              size={size}
+            />
+          ),
+        }}
+      >
+        {() => <SearchScreen credentials={credentials} />}
+      </Tab.Screen>
+
       <Tab.Screen
         name="Library"
         options={{
@@ -128,21 +181,6 @@ function MainTabs({ credentials, onChangeServer }: Props) {
             </LibraryStack.Screen>
           </LibraryStack.Navigator>
         )}
-      </Tab.Screen>
-
-      <Tab.Screen
-        name="Search"
-        options={{
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons
-              color={color}
-              name={focused ? "search" : "search-outline"}
-              size={size}
-            />
-          ),
-        }}
-      >
-        {() => <SearchScreen credentials={credentials} />}
       </Tab.Screen>
     </Tab.Navigator>
   );

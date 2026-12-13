@@ -21,6 +21,7 @@ import {
 import { ArtistAvatar } from "../components/ArtistAvatar";
 import { CoverArt } from "../components/CoverArt";
 import type { LibraryStackParamList } from "../navigation/types";
+import { serverLabel } from "../serverLabel";
 import { colors, fonts, layout } from "../theme";
 
 type Props = {
@@ -108,10 +109,6 @@ function DestinationRow({ artwork, onPress, title }: DestinationRowProps) {
       <Ionicons color={colors.faint} name="chevron-forward" size={16} />
     </Pressable>
   );
-}
-
-function serverLabel(serverUrl: string): string {
-  return serverUrl.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 }
 
 export function LibraryScreen({ credentials }: Props) {

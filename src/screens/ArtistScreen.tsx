@@ -20,7 +20,7 @@ import {
 } from "../api/client";
 import { AlbumCard } from "../components/AlbumCard";
 import { ArtistAvatar } from "../components/ArtistAvatar";
-import type { LibraryStackParamList } from "../navigation/types";
+import type { AlbumRouteParamList } from "../navigation/types";
 import { colors, layout } from "../theme";
 
 type Props = {
@@ -71,7 +71,7 @@ function SkeletonArtist({ avatarSize, cardSize }: SkeletonArtistProps) {
 
 export function ArtistScreen({ artistId, artistName, credentials }: Props) {
   const navigation =
-    useNavigation<NativeStackNavigationProp<LibraryStackParamList>>();
+    useNavigation<NativeStackNavigationProp<AlbumRouteParamList>>();
   const { width } = useWindowDimensions();
   const cardSize = Math.max(0, (width - layout.gutter * 2 - GRID_GAP) / 2);
   const [artist, setArtist] = useState<ArtistDetail | null>(null);
