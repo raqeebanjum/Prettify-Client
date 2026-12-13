@@ -16,6 +16,7 @@ import { Alert } from "react-native";
 import {
   getCoverArtUrls,
   getStreamUrls,
+  scrobble,
   type ServerCredentials,
   type Track,
 } from "../api/client";
@@ -60,6 +61,8 @@ export function PlaybackProvider({ children, credentials }: Props) {
   const [contextName, setContextName] = useState("All Tracks");
   const [isLoading, setIsLoading] = useState(false);
   const playRequest = useRef(0);
+  const scrobbledPlay = useRef<string | null>(null);
+  const armedPlay = useRef<string | null>(null);
 
   const currentTrack = queue[playback.currentIndex] ?? null;
   const hasNext = playback.currentIndex < queue.length - 1;
@@ -81,6 +84,43 @@ export function PlaybackProvider({ children, credentials }: Props) {
     });
   }, [currentArtworkUrl, currentTrack, playlist]);
 
+  useEffect(() => {
+    if (!currentTrack || playback.duration <= 0) {
+      return;
+    }
+
+    const playKey =
+      `${credentials.serverUrl}:${playback.currentIndex}:${currentTrack.id}`;
+    if (scrobbledPlay.current === playKey) {
+      return;
+    }
+
+    // Wait for the new track to report a near-zero position so stale
+    // status from the previous track cannot count as a play.
+    if (armedPlay.current !== playKey) {
+      if (playback.currentTime > 5) {
+        return;
+      }
+      armedPlay.current = playKey;
+    }
+
+    const threshold = Math.min(playback.duration / 2, 4 * 60);
+    if (playback.currentTime < threshold) {
+      return;
+    }
+
+    scrobbledPlay.current = playKey;
+    void scrobble(credentials, currentTrack.id).catch(() => {
+      // Scrobbling is best effort; playback should continue if it fails.
+    });
+  }, [
+    credentials,
+    currentTrack,
+    playback.currentIndex,
+    playback.currentTime,
+    playback.duration,
+  ]);
+
   async function playTracks(
     tracks: Track[],
     startIndex: number,
@@ -91,6 +131,8 @@ export function PlaybackProvider({ children, credentials }: Props) {
     }
 
     const request = ++playRequest.current;
+    scrobbledPlay.current = null;
+    armedPlay.current = null;
     setIsLoading(true);
     try {
       await setAudioModeAsync({

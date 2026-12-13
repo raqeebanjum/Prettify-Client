@@ -204,6 +204,17 @@ export async function ping(credentials: ServerCredentials): Promise<void> {
   await request<Record<string, never>>(credentials, "ping");
 }
 
+export async function scrobble(
+  credentials: ServerCredentials,
+  trackId: string,
+): Promise<void> {
+  await request<Record<string, never>>(credentials, "scrobble", {
+    id: trackId,
+    submission: "true",
+    time: Date.now(),
+  });
+}
+
 export async function getStreamUrls(
   credentials: ServerCredentials,
   trackIds: string[],
