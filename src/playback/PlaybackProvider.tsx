@@ -27,6 +27,8 @@ type PlaybackContextValue = {
   currentArtworkUrl?: string;
   currentTrack: Track | null;
   duration: number;
+  hasNext: boolean;
+  hasPrevious: boolean;
   isLoading: boolean;
   isPlaying: boolean;
   playTracks: (
@@ -60,6 +62,8 @@ export function PlaybackProvider({ children, credentials }: Props) {
   const playRequest = useRef(0);
 
   const currentTrack = queue[playback.currentIndex] ?? null;
+  const hasNext = playback.currentIndex < queue.length - 1;
+  const hasPrevious = playback.currentIndex > 0;
   const currentArtworkUrl = currentTrack?.coverArt
     ? coverUrls[currentTrack.coverArt]
     : undefined;
@@ -175,6 +179,8 @@ export function PlaybackProvider({ children, credentials }: Props) {
         currentArtworkUrl,
         currentTrack,
         duration: playback.duration,
+        hasNext,
+        hasPrevious,
         isLoading,
         isPlaying: playback.playing,
         playTracks,
