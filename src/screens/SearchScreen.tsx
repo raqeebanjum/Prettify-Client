@@ -1,4 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
+import { useNavigation } from "@react-navigation/native";
 import { useEffect, useRef, useState } from "react";
 import {
   FlatList,
@@ -19,6 +21,7 @@ import {
   type Track,
 } from "../api/client";
 import { SongRow } from "../components/SongRow";
+import type { MainTabParamList } from "../navigation/types";
 import { usePlayback } from "../playback/PlaybackProvider";
 import { addRecentSearch, removeRecentSearch } from "../recentSearches";
 import {
@@ -52,6 +55,8 @@ function SkeletonList() {
 }
 
 export function SearchScreen({ credentials }: Props) {
+  const navigation =
+    useNavigation<BottomTabNavigationProp<MainTabParamList>>();
   const { currentTrack, playTracks } = usePlayback();
   const [query, setQuery] = useState("");
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -77,6 +82,17 @@ export function SearchScreen({ credentials }: Props) {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    return navigation.addListener("tabPress", () => {
+      if (!navigation.isFocused()) {
+        return;
+      }
+
+      Keyboard.dismiss();
+      setQuery("");
+    });
+  }, [navigation]);
 
   useEffect(() => {
     const term = query.trim();
