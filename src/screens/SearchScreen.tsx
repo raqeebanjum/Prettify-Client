@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
+  Keyboard,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -19,6 +20,11 @@ import {
 } from "../api/client";
 import { SongRow } from "../components/SongRow";
 import { usePlayback } from "../playback/PlaybackProvider";
+import { addRecentSearch, removeRecentSearch } from "../recentSearches";
+import {
+  loadRecentSearches,
+  saveRecentSearches,
+} from "../storage/recentSearches";
 import { colors, layout } from "../theme";
 
 type Props = {
@@ -54,6 +60,23 @@ export function SearchScreen({ credentials }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const [focused, setFocused] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const recentSearchesRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+
+    void loadRecentSearches().then((saved) => {
+      if (active) {
+        recentSearchesRef.current = saved;
+        setRecentSearches(saved);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const term = query.trim();
@@ -101,6 +124,30 @@ export function SearchScreen({ credentials }: Props) {
 
   const term = query.trim();
 
+  function commitRecentSearches(next: string[]) {
+    recentSearchesRef.current = next;
+    setRecentSearches(next);
+    void saveRecentSearches(next);
+  }
+
+  function rememberSearch(value: string) {
+    const next = addRecentSearch(recentSearchesRef.current, value);
+    if (next !== recentSearchesRef.current) {
+      commitRecentSearches(next);
+    }
+  }
+
+  function forgetSearch(value: string) {
+    const next = removeRecentSearch(recentSearchesRef.current, value);
+    if (next.length !== recentSearchesRef.current.length) {
+      commitRecentSearches(next);
+    }
+  }
+
+  function clearRecentSearches() {
+    commitRecentSearches([]);
+  }
+
   return (
     <SafeAreaView edges={["top"]} style={styles.safe}>
       <View style={styles.header}>
@@ -116,6 +163,7 @@ export function SearchScreen({ credentials }: Props) {
           onBlur={() => setFocused(false)}
           onChangeText={setQuery}
           onFocus={() => setFocused(true)}
+          onSubmitEditing={() => rememberSearch(query)}
           placeholder="Songs or artists"
           placeholderTextColor={colors.faint}
           returnKeyType="search"
@@ -134,7 +182,7 @@ export function SearchScreen({ credentials }: Props) {
         ) : null}
       </View>
 
-      {!term ? (
+      {!term && recentSearches.length === 0 ? (
         <View style={styles.center}>
           <View style={styles.stateIcon}>
             <Ionicons color={colors.accent} name="search" size={22} />
@@ -144,6 +192,62 @@ export function SearchScreen({ credentials }: Props) {
             Find a track by its title or artist. Results appear as you type.
           </Text>
         </View>
+      ) : null}
+
+      {!term && recentSearches.length > 0 ? (
+        <ScrollView
+          contentContainerStyle={styles.recentContent}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.recentHead}>
+            <Text style={styles.eyebrow}>Recent searches</Text>
+            <Pressable
+              accessibilityLabel="Clear recent searches"
+              accessibilityRole="button"
+              hitSlop={12}
+              onPress={clearRecentSearches}
+              style={({ pressed }) => [pressed && styles.pressed]}
+            >
+              <Text style={styles.recentClear}>Clear</Text>
+            </Pressable>
+          </View>
+
+          {recentSearches.map((search) => (
+            <View key={search} style={styles.recentRow}>
+              <Pressable
+                accessibilityLabel={`Search for ${search}`}
+                accessibilityRole="button"
+                onPress={() => {
+                  setQuery(search);
+                  Keyboard.dismiss();
+                }}
+                style={({ pressed }) => [
+                  styles.recentTerm,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Ionicons color={colors.faint} name="time-outline" size={17} />
+                <Text numberOfLines={1} style={styles.recentTermText}>
+                  {search}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityLabel={`Remove ${search} from recent searches`}
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => forgetSearch(search)}
+                style={({ pressed }) => [
+                  styles.recentRemove,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Ionicons color={colors.faint} name="close" size={17} />
+              </Pressable>
+            </View>
+          ))}
+        </ScrollView>
       ) : null}
 
       {term && loading ? <SkeletonList /> : null}
@@ -196,6 +300,7 @@ export function SearchScreen({ credentials }: Props) {
               active={currentTrack?.id === item.id}
               artworkUrl={item.coverArt ? coverUrls[item.coverArt] : undefined}
               onPress={() => {
+                rememberSearch(term);
                 void playTracks(tracks, index, "Search");
               }}
               track={item}
@@ -251,6 +356,46 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15.5,
     paddingVertical: 13,
+  },
+  recentContent: {
+    paddingBottom: 24,
+    paddingHorizontal: layout.gutter,
+    paddingTop: 22,
+  },
+  recentHead: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingBottom: 6,
+  },
+  recentClear: {
+    color: colors.accent,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  recentRow: {
+    alignItems: "center",
+    borderBottomColor: colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row",
+  },
+  recentTerm: {
+    alignItems: "center",
+    flex: 1,
+    flexDirection: "row",
+    gap: 12,
+    paddingVertical: 13,
+  },
+  recentTermText: {
+    color: colors.text,
+    flex: 1,
+    fontSize: 15.5,
+  },
+  recentRemove: {
+    alignItems: "center",
+    height: 34,
+    justifyContent: "center",
+    width: 34,
   },
   pressed: {
     opacity: 0.62,
