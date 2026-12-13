@@ -15,6 +15,10 @@ import type {
   RootStackParamList,
 } from "./types";
 import { AllTracksScreen } from "../screens/AllTracksScreen";
+import { AlbumScreen } from "../screens/AlbumScreen";
+import { AlbumsScreen } from "../screens/AlbumsScreen";
+import { ArtistScreen } from "../screens/ArtistScreen";
+import { ArtistsScreen } from "../screens/ArtistsScreen";
 import { LibraryScreen } from "../screens/LibraryScreen";
 import { PlayerScreen } from "../screens/PlayerScreen";
 import { SearchScreen } from "../screens/SearchScreen";
@@ -88,6 +92,30 @@ function MainTabs({ credentials, onChangeServer }: Props) {
             </LibraryStack.Screen>
             <LibraryStack.Screen name="AllTracks">
               {() => <AllTracksScreen credentials={credentials} />}
+            </LibraryStack.Screen>
+            <LibraryStack.Screen name="Albums">
+              {() => <AlbumsScreen credentials={credentials} />}
+            </LibraryStack.Screen>
+            <LibraryStack.Screen name="Album">
+              {({ route }) => (
+                <AlbumScreen
+                  albumId={route.params.albumId}
+                  albumName={route.params.albumName}
+                  credentials={credentials}
+                />
+              )}
+            </LibraryStack.Screen>
+            <LibraryStack.Screen name="Artists">
+              {() => <ArtistsScreen credentials={credentials} />}
+            </LibraryStack.Screen>
+            <LibraryStack.Screen name="Artist">
+              {({ route }) => (
+                <ArtistScreen
+                  artistId={route.params.artistId}
+                  artistName={route.params.artistName}
+                  credentials={credentials}
+                />
+              )}
             </LibraryStack.Screen>
             <LibraryStack.Screen name="Settings">
               {() => (

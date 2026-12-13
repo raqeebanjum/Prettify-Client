@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
   },
   searchBoxFocused: {
-    borderColor: "rgba(30, 215, 96, 0.55)",
+    borderColor: colors.accentBorder,
     backgroundColor: colors.elevated,
   },
   input: {

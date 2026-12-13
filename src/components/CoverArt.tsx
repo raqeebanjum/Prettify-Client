@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
   frame: {
     alignItems: "center",
     backgroundColor: colors.highlight,
-    borderColor: "rgba(255, 255, 255, 0.06)",
+    borderColor: colors.border,
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: "center",
     overflow: "hidden",

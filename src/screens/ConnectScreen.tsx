@@ -214,12 +214,12 @@ const styles = StyleSheet.create({
     width: 260,
   },
   glowBottom: {
-    backgroundColor: "#5B73FF",
+    backgroundColor: colors.accent,
     borderRadius: 999,
     bottom: -140,
     height: 280,
     left: -120,
-    opacity: 0.08,
+    opacity: 0.05,
     position: "absolute",
     width: 280,
   },
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   inputFocused: {
-    borderColor: "rgba(30, 215, 96, 0.6)",
+    borderColor: colors.accentBorder,
   },
   hint: {
     color: colors.faint,
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
   errorBox: {
     alignItems: "flex-start",
     backgroundColor: colors.dangerSoft,
-    borderColor: "rgba(241, 94, 108, 0.28)",
+    borderColor: colors.dangerBorder,
     borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     padding: 11,
   },
   errorText: {
-    color: "#FFB7BE",
+    color: colors.dangerText,
     flex: 1,
     fontSize: 12.5,
     lineHeight: 18,
